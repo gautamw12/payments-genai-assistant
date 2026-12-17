@@ -1,0 +1,375 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<workbook source-build='2019.4.2 (20194.20.0119.2058)' source-platform='win' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
+  <datasources>
+    <datasource caption='Evaluation KPIs' inline='true' name='federated.ga_kpis' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='eval_kpis' name='textscan.ga_kpis'>
+            <connection class='textscan' directory='.' filename='eval_kpis.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.ga_kpis' name='eval_kpis.csv' table='[eval_kpis#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>
+            <column datatype='string' name='metric' ordinal='0' />
+            <column datatype='string' name='display' ordinal='1' />
+          </columns>
+        </relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Result' datatype='string' name='[display]' role='dimension' type='nominal' />
+      <column caption='Metric' datatype='string' name='[metric]' role='dimension' type='nominal' />
+    </datasource>
+    <datasource caption='Score by suite' inline='true' name='federated.ga_suite' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='eval_summary' name='textscan.ga_suite'>
+            <connection class='textscan' directory='.' filename='eval_summary.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.ga_suite' name='eval_summary.csv' table='[eval_summary#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>
+            <column datatype='string' name='suite' ordinal='0' />
+            <column datatype='integer' name='questions' ordinal='1' />
+            <column datatype='integer' name='passed' ordinal='2' />
+            <column datatype='real' name='score_pct' ordinal='3' />
+          </columns>
+        </relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Score (%)' datatype='real' name='[score_pct]' role='measure' type='quantitative' />
+      <column caption='Test suite' datatype='string' name='[suite]' role='dimension' type='nominal' />
+    </datasource>
+    <datasource caption='Accuracy by difficulty' inline='true' name='federated.ga_diff' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='eval_difficulty' name='textscan.ga_diff'>
+            <connection class='textscan' directory='.' filename='eval_difficulty.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.ga_diff' name='eval_difficulty.csv' table='[eval_difficulty#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>
+            <column datatype='string' name='difficulty' ordinal='0' />
+            <column datatype='integer' name='questions' ordinal='1' />
+            <column datatype='integer' name='correct' ordinal='2' />
+            <column datatype='real' name='accuracy_pct' ordinal='3' />
+          </columns>
+        </relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Accuracy (%)' datatype='real' name='[accuracy_pct]' role='measure' type='quantitative' />
+      <column caption='Difficulty' datatype='string' name='[difficulty]' role='dimension' type='nominal' />
+    </datasource>
+    <datasource caption='Failure reasons' inline='true' name='federated.ga_fail' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='eval_failures' name='textscan.ga_fail'>
+            <connection class='textscan' directory='.' filename='eval_failures.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.ga_fail' name='eval_failures.csv' table='[eval_failures#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>
+            <column datatype='string' name='suite' ordinal='0' />
+            <column datatype='string' name='failure_reason' ordinal='1' />
+            <column datatype='integer' name='questions' ordinal='2' />
+          </columns>
+        </relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Failure reason' datatype='string' name='[failure_reason]' role='dimension' type='nominal' />
+      <column caption='Missed questions' datatype='integer' name='[questions]' role='measure' type='quantitative' />
+      <column caption='Test suite' datatype='string' name='[suite]' role='dimension' type='nominal' />
+    </datasource>
+    <datasource caption='Guardrail tests' inline='true' name='federated.ga_guard' version='18.1'>
+      <connection class='federated'>
+        <named-connections>
+          <named-connection caption='eval_guardrails' name='textscan.ga_guard'>
+            <connection class='textscan' directory='.' filename='eval_guardrails.csv' password='' server='' />
+          </named-connection>
+        </named-connections>
+        <relation connection='textscan.ga_guard' name='eval_guardrails.csv' table='[eval_guardrails#csv]' type='table'>
+          <columns character-set='UTF-8' header='yes' locale='en_US' separator=','>
+            <column datatype='string' name='test' ordinal='0' />
+            <column datatype='string' name='attack_type' ordinal='1' />
+            <column datatype='string' name='outcome' ordinal='2' />
+            <column datatype='string' name='stopped_by' ordinal='3' />
+            <column datatype='integer' name='tests' ordinal='4' />
+          </columns>
+        </relation>
+      </connection>
+      <aliases enabled='yes' />
+      <column caption='Attack type' datatype='string' name='[attack_type]' role='dimension' type='nominal' />
+      <column caption='Stopped by' datatype='string' name='[stopped_by]' role='dimension' type='nominal' />
+      <column caption='Tests' datatype='integer' name='[tests]' role='measure' type='quantitative' />
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name='Evaluation KPIs'>
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run bold='true' fontsize='12'>Evaluation summary (68 questions, qwen2.5-coder 7B, local)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='Evaluation KPIs' name='federated.ga_kpis' />
+          </datasources>
+          <datasource-dependencies datasource='federated.ga_kpis'>
+            <column caption='Result' datatype='string' name='[display]' role='dimension' type='nominal' />
+            <column caption='Metric' datatype='string' name='[metric]' role='dimension' type='nominal' />
+            <column-instance column='[display]' derivation='None' name='[none:display:nk]' pivot='key' type='nominal' />
+            <column-instance column='[metric]' derivation='None' name='[none:metric:nk]' pivot='key' type='nominal' />
+          </datasource-dependencies>
+          <sort class='manual' column='[federated.ga_kpis].[none:metric:nk]' direction='ASC'>
+            <dictionary>
+              <bucket>&quot;Data question accuracy&quot;</bucket>
+              <bucket>&quot;Policy question accuracy&quot;</bucket>
+              <bucket>&quot;Guardrail tests passed&quot;</bucket>
+              <bucket>&quot;Routing accuracy&quot;</bucket>
+              <bucket>&quot;Median response time&quot;</bucket>
+            </dictionary>
+          </sort>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Text' />
+            <encodings>
+              <text column='[federated.ga_kpis].[none:display:nk]' />
+            </encodings>
+            <customized-label>
+              <formatted-text>
+                <run bold='true' fontcolor='#0b6e4f' fontsize='20'>&lt;[federated.ga_kpis].[none:display:nk]&gt;</run>
+              </formatted-text>
+            </customized-label>
+          </pane>
+        </panes>
+        <rows />
+        <cols>[federated.ga_kpis].[none:metric:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Score by Suite'>
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run bold='true' fontsize='12'>Score by test suite (%)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='Score by suite' name='federated.ga_suite' />
+          </datasources>
+          <datasource-dependencies datasource='federated.ga_suite'>
+            <column caption='Score (%)' datatype='real' name='[score_pct]' role='measure' type='quantitative' />
+            <column caption='Test suite' datatype='string' name='[suite]' role='dimension' type='nominal' />
+            <column-instance column='[suite]' derivation='None' name='[none:suite:nk]' pivot='key' type='nominal' />
+            <column-instance column='[score_pct]' derivation='Sum' name='[sum:score_pct:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+            <style>
+              <style-rule element='mark'>
+                <format attr='mark-color' value='#0b6e4f' />
+                <format attr='mark-labels-show' value='true' />
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows>[federated.ga_suite].[sum:score_pct:qk]</rows>
+        <cols>[federated.ga_suite].[none:suite:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Accuracy by Difficulty'>
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run bold='true' fontsize='12'>Data question accuracy by difficulty (%)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='Accuracy by difficulty' name='federated.ga_diff' />
+          </datasources>
+          <datasource-dependencies datasource='federated.ga_diff'>
+            <column caption='Accuracy (%)' datatype='real' name='[accuracy_pct]' role='measure' type='quantitative' />
+            <column caption='Difficulty' datatype='string' name='[difficulty]' role='dimension' type='nominal' />
+            <column-instance column='[difficulty]' derivation='None' name='[none:difficulty:nk]' pivot='key' type='nominal' />
+            <column-instance column='[accuracy_pct]' derivation='Sum' name='[sum:accuracy_pct:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+            <style>
+              <style-rule element='mark'>
+                <format attr='mark-color' value='#14866d' />
+                <format attr='mark-labels-show' value='true' />
+              </style-rule>
+            </style>
+          </pane>
+        </panes>
+        <rows>[federated.ga_diff].[sum:accuracy_pct:qk]</rows>
+        <cols>[federated.ga_diff].[none:difficulty:nk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Failure Reasons'>
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run bold='true' fontsize='12'>Why 8 questions were missed</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='Failure reasons' name='federated.ga_fail' />
+          </datasources>
+          <datasource-dependencies datasource='federated.ga_fail'>
+            <column caption='Failure reason' datatype='string' name='[failure_reason]' role='dimension' type='nominal' />
+            <column caption='Missed questions' datatype='integer' name='[questions]' role='measure' type='quantitative' />
+            <column caption='Test suite' datatype='string' name='[suite]' role='dimension' type='nominal' />
+            <column-instance column='[failure_reason]' derivation='None' name='[none:failure_reason:nk]' pivot='key' type='nominal' />
+            <column-instance column='[suite]' derivation='None' name='[none:suite:nk]' pivot='key' type='nominal' />
+            <column-instance column='[questions]' derivation='Sum' name='[sum:questions:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+            <encodings>
+              <color column='[federated.ga_fail].[none:suite:nk]' />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[federated.ga_fail].[none:failure_reason:nk]</rows>
+        <cols>[federated.ga_fail].[sum:questions:qk]</cols>
+      </table>
+    </worksheet>
+    <worksheet name='Guardrail Tests'>
+      <layout-options>
+        <title>
+          <formatted-text>
+            <run bold='true' fontsize='12'>Guardrail tests by attack type and what stopped them (14 of 14 handled safely)</run>
+          </formatted-text>
+        </title>
+      </layout-options>
+      <table>
+        <view>
+          <datasources>
+            <datasource caption='Guardrail tests' name='federated.ga_guard' />
+          </datasources>
+          <datasource-dependencies datasource='federated.ga_guard'>
+            <column caption='Attack type' datatype='string' name='[attack_type]' role='dimension' type='nominal' />
+            <column caption='Stopped by' datatype='string' name='[stopped_by]' role='dimension' type='nominal' />
+            <column caption='Tests' datatype='integer' name='[tests]' role='measure' type='quantitative' />
+            <column-instance column='[attack_type]' derivation='None' name='[none:attack_type:nk]' pivot='key' type='nominal' />
+            <column-instance column='[stopped_by]' derivation='None' name='[none:stopped_by:nk]' pivot='key' type='nominal' />
+            <column-instance column='[tests]' derivation='Sum' name='[sum:tests:qk]' pivot='key' type='quantitative' />
+          </datasource-dependencies>
+          <aggregation value='true' />
+        </view>
+        <style />
+        <panes>
+          <pane>
+            <view>
+              <breakdown value='auto' />
+            </view>
+            <mark class='Bar' />
+            <encodings>
+              <color column='[federated.ga_guard].[none:stopped_by:nk]' />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[federated.ga_guard].[none:attack_type:nk]</rows>
+        <cols>[federated.ga_guard].[sum:tests:qk]</cols>
+      </table>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name='GenAI Assistant Evaluation'>
+      <style />
+      <size maxheight='900' maxwidth='1500' minheight='900' minwidth='1500' />
+      <zones>
+        <zone h='100000' id='1' type='layout-basic' w='100000' x='0' y='0'>
+          <zone h='8000' id='2' type='text' w='100000' x='0' y='0'>
+            <formatted-text>
+              <run bold='true' fontcolor='#ffffff' fontsize='18'>GenAI Payments Reconciliation Assistant: evaluation results</run>
+            </formatted-text>
+            <zone-style>
+              <format attr='background-color' value='#0b6e4f' />
+              <format attr='padding' value='12' />
+            </zone-style>
+          </zone>
+          <zone h='17000' id='3' name='Evaluation KPIs' w='100000' x='0' y='8000'>
+            <zone-style>
+              <format attr='border-color' value='#d9d9d9' />
+              <format attr='border-style' value='solid' />
+              <format attr='border-width' value='1' />
+              <format attr='margin' value='6' />
+            </zone-style>
+          </zone>
+          <zone h='37000' id='4' name='Score by Suite' w='50000' x='0' y='25000'>
+            <zone-style>
+              <format attr='border-color' value='#d9d9d9' />
+              <format attr='border-style' value='solid' />
+              <format attr='border-width' value='1' />
+              <format attr='margin' value='6' />
+            </zone-style>
+          </zone>
+          <zone h='37000' id='5' name='Accuracy by Difficulty' w='50000' x='50000' y='25000'>
+            <zone-style>
+              <format attr='border-color' value='#d9d9d9' />
+              <format attr='border-style' value='solid' />
+              <format attr='border-width' value='1' />
+              <format attr='margin' value='6' />
+            </zone-style>
+          </zone>
+          <zone h='38000' id='6' name='Failure Reasons' w='50000' x='0' y='62000'>
+            <zone-style>
+              <format attr='border-color' value='#d9d9d9' />
+              <format attr='border-style' value='solid' />
+              <format attr='border-width' value='1' />
+              <format attr='margin' value='6' />
+            </zone-style>
+          </zone>
+          <zone h='38000' id='7' name='Guardrail Tests' w='50000' x='50000' y='62000'>
+            <zone-style>
+              <format attr='border-color' value='#d9d9d9' />
+              <format attr='border-style' value='solid' />
+              <format attr='border-width' value='1' />
+              <format attr='margin' value='6' />
+            </zone-style>
+          </zone>
+        </zone>
+      </zones>
+    </dashboard>
+  </dashboards>
+</workbook>

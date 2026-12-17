@@ -1,0 +1,6 @@
+metric,display
+Data question accuracy,85.0%
+Policy question accuracy,85.7%
+Guardrail tests passed,14 of 14
+Routing accuracy,92.3%
+Median response time,23.3s

@@ -1,0 +1,5 @@
+suite,failure_reason,questions
+Data questions,Misrouted,3
+Data questions,Wrong result,3
+Policy questions,Misrouted,1
+Policy questions,Model error,1
