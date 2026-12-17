@@ -1,0 +1,85 @@
+# Policy questions for the RAG path. Scored on three things:
+#   retrieval - the expected section is among the retrieved sources
+#   answer    - every must_include fact appears in the answer (a list item means "any one of these")
+#   citation  - the answer cites the expected section
+# The last two questions have no answer in the documents: the correct behaviour is to say so.
+
+- id: P01
+  question: By how much can the amounts differ and still be matched automatically under the tolerance rule?
+  expected_doc: 01_matching_rules.md
+  expected_section: Matching hierarchy
+  must_include: ["0.50"]
+
+- id: P02
+  question: From what USD value is a break classed as critical?
+  expected_doc: 02_break_management.md
+  expected_section: Priority thresholds
+  must_include: ["250,000"]
+
+- id: P03
+  question: How quickly does a high priority break have to be resolved?
+  expected_doc: 02_break_management.md
+  expected_section: Resolution targets
+  must_include: [["3 business days", "three business days"]]
+
+- id: P04
+  question: Which break statuses are counted when calculating open exposure?
+  expected_doc: 03_open_exposure_reporting.md
+  expected_section: Definition of open exposure
+  must_include: ["OPEN", "INVESTIGATING"]
+
+- id: P05
+  question: Which exchange rate is used to convert a break amount into USD?
+  expected_doc: 03_open_exposure_reporting.md
+  expected_section: Currency conversion
+  must_include: ["month-end", "opened"]
+
+- id: P06
+  question: Who needs to approve the write-off of a break worth USD 500?
+  expected_doc: 04_write_offs_approvals.md
+  expected_section: Approval matrix
+  must_include: ["Regional Reconciliation Lead"]
+
+- id: P07
+  question: Can a duplicate break be written off?
+  expected_doc: 04_write_offs_approvals.md
+  expected_section: Breaks that cannot be written off
+  must_include: [["never", "cannot", "can't", "not be written off", "not written off"]]
+
+- id: P08
+  question: For how many months are the assistant's audit logs retained?
+  expected_doc: 05_data_access_ai_assistant.md
+  expected_section: Logging and retention
+  must_include: ["13"]
+
+- id: P09
+  question: After how many days open is a break escalated to the Group Financial Controller?
+  expected_doc: 02_break_management.md
+  expected_section: Ageing and escalation
+  must_include: ["60"]
+
+- id: P10
+  question: What target has been set for the auto-match rate?
+  expected_doc: 03_open_exposure_reporting.md
+  expected_section: Key performance indicators
+  must_include: ["95"]
+
+- id: P11
+  question: At what time does the automatic matching run begin each day?
+  expected_doc: 01_matching_rules.md
+  expected_section: Daily cut-off and matching runs
+  must_include: [["07:30", "7:30"]]
+
+- id: P12
+  question: Is the break amount for an amount mismatch the full item amount or the difference?
+  expected_doc: 02_break_management.md
+  expected_section: How the break amount is measured
+  must_include: ["difference"]
+
+- id: P13
+  question: What is the policy on paying suppliers in cryptocurrency?
+  expect_not_covered: true
+
+- id: P14
+  question: What is the approval limit for staff travel expenses under the policy?
+  expect_not_covered: true

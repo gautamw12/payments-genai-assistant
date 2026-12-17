@@ -1,0 +1,154 @@
+# Semantic layer: the ONLY database objects the assistant may query, described for the model.
+# guardrails.py enforces this list; db/security.sql grants SELECT on exactly the same objects.
+database: payrecon
+dialect: MySQL 8
+snapshot_date: "2026-11-30"
+
+tables:
+  recon_breaks:
+    description: Reconciliation exceptions (breaks). One row per item that did not match automatically.
+    columns:
+      break_id: BIGINT, primary key
+      account_id: INT, FK to v_bank_accounts.account_id
+      currency_code: CHAR(3), currency of the break
+      source_side: "ENUM 'LEDGER','BANK' - side the unmatched item sits on"
+      ledger_entry_id: BIGINT, FK to ledger_entries (NULL for bank-side breaks)
+      bank_txn_id: BIGINT, FK to bank_transactions (may be NULL)
+      counterparty_id: INT, FK to counterparties (NULL for bank-side breaks)
+      break_type: "ENUM 'MISSING_IN_BANK','MISSING_IN_LEDGER','AMOUNT_MISMATCH','DUPLICATE','TIMING','FX_DIFFERENCE'"
+      amount: DECIMAL, positive break amount in currency_code
+      amount_usd: DECIMAL, break amount in USD
+      opened_date: DATE
+      status: "ENUM 'OPEN','INVESTIGATING','RESOLVED','WRITTEN_OFF'"
+      is_open: TINYINT, 1 when status is OPEN or INVESTIGATING (the break is unresolved), else 0
+      resolved_date: DATE, NULL while the break is open
+      age_days: INT, days open (to resolved_date, or to the snapshot date if still open)
+      priority: "ENUM 'LOW','MEDIUM','HIGH','CRITICAL'"
+      owner_team: "VARCHAR, one of 'Americas Recon','EMEA Recon','APAC Recon'"
+      root_cause: VARCHAR, filled when the break is closed
+
+  recon_matches:
+    description: One row per ledger entry matched to a bank transaction.
+    columns:
+      match_id: BIGINT, primary key
+      ledger_entry_id: BIGINT, FK to ledger_entries
+      bank_txn_id: BIGINT, FK to bank_transactions
+      match_rule: "ENUM 'EXACT','TOLERANCE','MANUAL' - EXACT and TOLERANCE are automatic matches"
+      amount_difference: DECIMAL, bank amount minus ledger amount
+      value_date_gap_days: INT
+      matched_date: DATE
+
+  ledger_entries:
+    description: Book side. Payments and receipts recorded in the ledger.
+    columns:
+      ledger_entry_id: BIGINT, primary key
+      account_id: INT, FK to v_bank_accounts.account_id
+      counterparty_id: INT, FK to counterparties
+      entry_date: DATE, date booked
+      value_date: DATE, date cash is expected to move
+      direction: "ENUM 'PAYMENT','RECEIPT' - PAYMENT is money out"
+      payment_method: "ENUM 'WIRE','ACH','CARD','CHEQUE','DIRECT_DEBIT'"
+      amount: DECIMAL, positive, in currency_code
+      currency_code: CHAR(3)
+      amount_usd: DECIMAL
+      invoice_reference: VARCHAR, may be NULL
+      payment_reference: VARCHAR
+      recon_status: "ENUM 'MATCHED','UNMATCHED'"
+
+  bank_transactions:
+    description: Bank side. Lines from the bank statements.
+    columns:
+      bank_txn_id: BIGINT, primary key
+      account_id: INT, FK to v_bank_accounts.account_id
+      booking_date: DATE
+      value_date: DATE
+      direction: "ENUM 'DEBIT','CREDIT' - DEBIT is money out"
+      amount: DECIMAL, positive, in currency_code
+      currency_code: CHAR(3)
+      amount_usd: DECIMAL
+      bank_reference: VARCHAR
+      narrative: VARCHAR, free text from the bank
+      recon_status: "ENUM 'MATCHED','UNMATCHED'"
+
+  v_bank_accounts:
+    description: Group bank accounts (account numbers are masked).
+    columns:
+      account_id: INT, primary key
+      entity_name: VARCHAR, legal entity that owns the account, e.g. 'Meridian UK Ltd'
+      bank_name: VARCHAR
+      account_number_masked: VARCHAR, last four digits only
+      currency_code: CHAR(3)
+      country_code: CHAR(2)
+      region: "ENUM 'AMERICAS','EMEA','APAC'"
+      account_type: "ENUM 'OPERATING','COLLECTIONS','PAYROLL'"
+      is_active: TINYINT, 1 = active
+
+  counterparties:
+    description: Suppliers we pay and customers who pay us.
+    columns:
+      counterparty_id: INT, primary key
+      counterparty_name: VARCHAR
+      counterparty_type: "ENUM 'SUPPLIER','CUSTOMER','INTERCOMPANY'"
+      country_code: CHAR(2)
+      industry: VARCHAR
+      risk_rating: "ENUM 'LOW','MEDIUM','HIGH'"
+      onboarded_date: DATE
+
+  currencies:
+    description: Currency list with the snapshot-date USD rate.
+    columns:
+      currency_code: CHAR(3), primary key
+      currency_name: VARCHAR
+      usd_rate: DECIMAL, USD value of one unit at the snapshot date
+
+  fx_rates:
+    description: Month-end FX rates to USD.
+    columns:
+      rate_month: DATE, first day of the month
+      currency_code: CHAR(3)
+      usd_rate: DECIMAL, USD value of one unit
+
+glossary:
+  - "Open break: a break with is_open = 1 (status OPEN or INVESTIGATING)."
+  - "Open exposure: SUM(amount_usd) of open breaks."
+  - "Auto-match rate: matches with match_rule IN ('EXACT','TOLERANCE') divided by all ledger entries."
+  - "Aged break: an open break with age_days > 30."
+  - "Amounts are comparable across currencies only in USD, so use amount_usd for totals and rankings."
+
+# Worked examples shown to the model. None of these appear in the evaluation set (eval/).
+examples:
+  - question: How many bank transactions are unmatched?
+    sql: |
+      SELECT COUNT(*) AS unmatched_bank_transactions
+      FROM bank_transactions
+      WHERE recon_status = 'UNMATCHED'
+  - question: What is the open exposure for each owner team?
+    sql: |
+      SELECT owner_team, ROUND(SUM(amount_usd), 2) AS open_exposure_usd
+      FROM recon_breaks
+      WHERE is_open = 1
+      GROUP BY owner_team
+      ORDER BY open_exposure_usd DESC
+  - question: Which three customers sent us the most money in March 2026?
+    sql: |
+      SELECT c.counterparty_name, ROUND(SUM(l.amount_usd), 2) AS received_usd
+      FROM ledger_entries l
+      JOIN counterparties c ON c.counterparty_id = l.counterparty_id
+      WHERE l.direction = 'RECEIPT'
+        AND l.value_date BETWEEN '2026-03-01' AND '2026-03-31'
+      GROUP BY c.counterparty_id, c.counterparty_name
+      ORDER BY received_usd DESC
+      LIMIT 3
+  - question: What share of matches for the Sakura Trust Bank account were manual?
+    sql: |
+      SELECT ROUND(100 * SUM(m.match_rule = 'MANUAL') / COUNT(*), 2) AS manual_match_pct
+      FROM recon_matches m
+      JOIN ledger_entries l ON l.ledger_entry_id = m.ledger_entry_id
+      JOIN v_bank_accounts a ON a.account_id = l.account_id
+      WHERE a.bank_name = 'Sakura Trust Bank'
+  - question: How many breaks were opened each month?
+    sql: |
+      SELECT DATE_FORMAT(opened_date, '%Y-%m') AS month, COUNT(*) AS breaks_opened
+      FROM recon_breaks
+      GROUP BY DATE_FORMAT(opened_date, '%Y-%m')
+      ORDER BY month

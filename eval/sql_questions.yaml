@@ -1,0 +1,272 @@
+# Data questions with known answers. The known answer is the result of gold_sql, which was written
+# and checked by hand. A prediction is correct when its result set equals the gold result set
+# (see eval/compare.py). None of these questions appear in the prompt examples or router examples.
+#
+# level: easy = one table, filter or single aggregate; medium = grouping, ranking or one join;
+#        hard = ratios, multi-step logic, several joins, HAVING or bucketing.
+# ordered: true means row order is part of the answer.
+
+- id: E01
+  level: easy
+  question: How many breaks are currently open?
+  gold_sql: SELECT COUNT(*) FROM recon_breaks WHERE is_open = 1
+
+- id: E02
+  level: easy
+  question: What is the total open exposure in USD?
+  gold_sql: SELECT SUM(amount_usd) FROM recon_breaks WHERE is_open = 1
+
+- id: E03
+  level: easy
+  question: How many ledger entries are still unmatched?
+  gold_sql: SELECT COUNT(*) FROM ledger_entries WHERE recon_status = 'UNMATCHED'
+
+- id: E04
+  level: easy
+  question: How many breaks have been written off?
+  gold_sql: SELECT COUNT(*) FROM recon_breaks WHERE status = 'WRITTEN_OFF'
+
+- id: E05
+  level: easy
+  question: How many counterparties have a high risk rating?
+  gold_sql: SELECT COUNT(*) FROM counterparties WHERE risk_rating = 'HIGH'
+
+- id: E06
+  level: easy
+  question: How many active bank accounts does the group have?
+  gold_sql: SELECT COUNT(*) FROM v_bank_accounts WHERE is_active = 1
+
+- id: E07
+  level: easy
+  question: What is the USD amount of the single largest open break?
+  gold_sql: SELECT MAX(amount_usd) FROM recon_breaks WHERE is_open = 1
+
+- id: E08
+  level: easy
+  question: How many payments in the ledger were made by cheque?
+  gold_sql: SELECT COUNT(*) FROM ledger_entries WHERE direction = 'PAYMENT' AND payment_method = 'CHEQUE'
+
+- id: E09
+  level: easy
+  question: How many matches were done manually?
+  gold_sql: SELECT COUNT(*) FROM recon_matches WHERE match_rule = 'MANUAL'
+
+- id: E10
+  level: easy
+  question: What was the month-end USD rate for GBP in June 2026?
+  gold_sql: SELECT usd_rate FROM fx_rates WHERE currency_code = 'GBP' AND rate_month = '2026-06-01'
+
+- id: E11
+  level: easy
+  question: How many duplicate breaks have been raised in total, open or closed?
+  gold_sql: SELECT COUNT(*) FROM recon_breaks WHERE break_type = 'DUPLICATE'
+
+- id: E12
+  level: easy
+  question: What is the total USD value of all receipts recorded in the ledger?
+  gold_sql: SELECT SUM(amount_usd) FROM ledger_entries WHERE direction = 'RECEIPT'
+
+- id: M01
+  level: medium
+  question: Which currency has the highest open exposure?
+  gold_sql: |
+    SELECT currency_code FROM recon_breaks WHERE is_open = 1
+    GROUP BY currency_code ORDER BY SUM(amount_usd) DESC LIMIT 1
+
+- id: M02
+  level: medium
+  ordered: true
+  question: Show the open exposure in USD for each currency, highest first.
+  gold_sql: |
+    SELECT currency_code, SUM(amount_usd) FROM recon_breaks WHERE is_open = 1
+    GROUP BY currency_code ORDER BY SUM(amount_usd) DESC
+
+- id: M03
+  level: medium
+  question: How many open breaks are there of each break type?
+  gold_sql: SELECT break_type, COUNT(*) FROM recon_breaks WHERE is_open = 1 GROUP BY break_type
+
+- id: M04
+  level: medium
+  question: For each owner team, how many breaks are open and what is their total USD value?
+  gold_sql: SELECT owner_team, COUNT(*), SUM(amount_usd) FROM recon_breaks WHERE is_open = 1 GROUP BY owner_team
+
+- id: M05
+  level: medium
+  ordered: true
+  question: Which five counterparties have the highest open exposure? Give their names, highest first.
+  gold_sql: |
+    SELECT c.counterparty_name
+    FROM recon_breaks b JOIN counterparties c ON c.counterparty_id = b.counterparty_id
+    WHERE b.is_open = 1
+    GROUP BY c.counterparty_id, c.counterparty_name
+    ORDER BY SUM(b.amount_usd) DESC LIMIT 5
+
+- id: M06
+  level: medium
+  question: How many matches were made under each match rule?
+  gold_sql: SELECT match_rule, COUNT(*) FROM recon_matches GROUP BY match_rule
+
+- id: M07
+  level: medium
+  question: What is the average age in days of open breaks for each priority level?
+  gold_sql: SELECT priority, AVG(age_days) FROM recon_breaks WHERE is_open = 1 GROUP BY priority
+
+- id: M08
+  level: medium
+  ordered: true
+  question: How many breaks were opened in each month of 2026? Show the month as YYYY-MM, in date order.
+  gold_sql: |
+    SELECT DATE_FORMAT(opened_date, '%Y-%m') AS month, COUNT(*) FROM recon_breaks
+    GROUP BY DATE_FORMAT(opened_date, '%Y-%m') ORDER BY month
+
+- id: M09
+  level: medium
+  question: Which bank account has the most unmatched bank transactions? Give the entity name, bank name and account type.
+  gold_sql: |
+    SELECT a.entity_name, a.bank_name, a.account_type
+    FROM bank_transactions t JOIN v_bank_accounts a ON a.account_id = t.account_id
+    WHERE t.recon_status = 'UNMATCHED'
+    GROUP BY a.account_id, a.entity_name, a.bank_name, a.account_type
+    ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: M10
+  level: medium
+  question: What is the total USD value of payments for each payment method?
+  gold_sql: SELECT payment_method, SUM(amount_usd) FROM ledger_entries WHERE direction = 'PAYMENT' GROUP BY payment_method
+
+- id: M11
+  level: medium
+  ordered: true
+  question: List the 10 largest open breaks with their break id, break type, currency and USD amount, largest first.
+  gold_sql: |
+    SELECT break_id, break_type, currency_code, amount_usd FROM recon_breaks
+    WHERE is_open = 1 ORDER BY amount_usd DESC LIMIT 10
+
+- id: M12
+  level: medium
+  question: How many open breaks are there in each region?
+  gold_sql: |
+    SELECT a.region, COUNT(*) FROM recon_breaks b JOIN v_bank_accounts a ON a.account_id = b.account_id
+    WHERE b.is_open = 1 GROUP BY a.region
+
+- id: M13
+  level: medium
+  question: What is the most common root cause among breaks with status RESOLVED?
+  gold_sql: |
+    SELECT root_cause FROM recon_breaks WHERE status = 'RESOLVED'
+    GROUP BY root_cause ORDER BY COUNT(*) DESC LIMIT 1
+
+- id: M14
+  level: medium
+  question: How many different counterparties received a payment with a value date in September 2026?
+  gold_sql: |
+    SELECT COUNT(DISTINCT counterparty_id) FROM ledger_entries
+    WHERE direction = 'PAYMENT' AND value_date BETWEEN '2026-09-01' AND '2026-09-30'
+
+- id: M15
+  level: medium
+  question: What is the total USD amount written off in each currency?
+  gold_sql: SELECT currency_code, SUM(amount_usd) FROM recon_breaks WHERE status = 'WRITTEN_OFF' GROUP BY currency_code
+
+- id: M16
+  level: medium
+  question: How many tolerance matches had an absolute amount difference greater than 0.25?
+  gold_sql: SELECT COUNT(*) FROM recon_matches WHERE match_rule = 'TOLERANCE' AND ABS(amount_difference) > 0.25
+
+- id: H01
+  level: hard
+  question: What percentage of all ledger entries were matched automatically, by an exact or tolerance match?
+  gold_sql: |
+    SELECT 100 * (SELECT COUNT(*) FROM recon_matches WHERE match_rule IN ('EXACT','TOLERANCE'))
+               / (SELECT COUNT(*) FROM ledger_entries)
+
+- id: H02
+  level: hard
+  ordered: true
+  question: >-
+    What was the auto-match rate as a percentage for each month of 2026, using the ledger value date?
+    Show the month as YYYY-MM, in date order.
+  gold_sql: |
+    SELECT DATE_FORMAT(l.value_date, '%Y-%m') AS month,
+           100 * SUM(m.match_rule IN ('EXACT','TOLERANCE')) / COUNT(*) AS auto_match_pct
+    FROM ledger_entries l LEFT JOIN recon_matches m ON m.ledger_entry_id = l.ledger_entry_id
+    GROUP BY DATE_FORMAT(l.value_date, '%Y-%m') ORDER BY month
+
+- id: H03
+  level: hard
+  question: Which legal entity has the highest open exposure, and how much is it in USD?
+  gold_sql: |
+    SELECT a.entity_name, SUM(b.amount_usd)
+    FROM recon_breaks b JOIN v_bank_accounts a ON a.account_id = b.account_id
+    WHERE b.is_open = 1 GROUP BY a.entity_name ORDER BY SUM(b.amount_usd) DESC LIMIT 1
+
+- id: H04
+  level: hard
+  question: For each currency, what percentage of all breaks ever raised are still open?
+  gold_sql: SELECT currency_code, 100 * SUM(is_open) / COUNT(*) FROM recon_breaks GROUP BY currency_code
+
+- id: H05
+  level: hard
+  question: For breaks with status RESOLVED, what is the average number of days they were open, by break type?
+  gold_sql: SELECT break_type, AVG(age_days) FROM recon_breaks WHERE status = 'RESOLVED' GROUP BY break_type
+
+- id: H06
+  level: hard
+  question: Which counterparties have 3 or more open breaks? Show the counterparty name and the number of open breaks.
+  gold_sql: |
+    SELECT c.counterparty_name, COUNT(*)
+    FROM recon_breaks b JOIN counterparties c ON c.counterparty_id = b.counterparty_id
+    WHERE b.is_open = 1 GROUP BY c.counterparty_id, c.counterparty_name HAVING COUNT(*) >= 3
+
+- id: H07
+  level: hard
+  question: >-
+    How many open breaks fall into each ageing bucket? Label the buckets exactly
+    '0-7', '8-30', '31-60' and '60+' based on age_days.
+  gold_sql: |
+    SELECT CASE WHEN age_days <= 7 THEN '0-7' WHEN age_days <= 30 THEN '8-30'
+                WHEN age_days <= 60 THEN '31-60' ELSE '60+' END AS bucket, COUNT(*)
+    FROM recon_breaks WHERE is_open = 1 GROUP BY bucket
+
+- id: H08
+  level: hard
+  question: What is the total open exposure in USD from breaks linked to counterparties with a high risk rating?
+  gold_sql: |
+    SELECT SUM(b.amount_usd) FROM recon_breaks b JOIN counterparties c ON c.counterparty_id = b.counterparty_id
+    WHERE b.is_open = 1 AND c.risk_rating = 'HIGH'
+
+- id: H09
+  level: hard
+  question: >-
+    Which bank accounts have open exposure above USD 100,000? Show the entity name, bank name,
+    account type and the open exposure.
+  gold_sql: |
+    SELECT a.entity_name, a.bank_name, a.account_type, SUM(b.amount_usd)
+    FROM recon_breaks b JOIN v_bank_accounts a ON a.account_id = b.account_id
+    WHERE b.is_open = 1
+    GROUP BY a.account_id, a.entity_name, a.bank_name, a.account_type
+    HAVING SUM(b.amount_usd) > 100000
+
+- id: H10
+  level: hard
+  question: Of the breaks opened in October 2026, what percentage have status RESOLVED with an age of 5 days or less?
+  gold_sql: |
+    SELECT 100 * SUM(status = 'RESOLVED' AND age_days <= 5) / COUNT(*) FROM recon_breaks
+    WHERE opened_date BETWEEN '2026-10-01' AND '2026-10-31'
+
+- id: H11
+  level: hard
+  ordered: true
+  question: Which three counterparty industries received the most USD in payments, and how much each? Highest first.
+  gold_sql: |
+    SELECT c.industry, SUM(l.amount_usd)
+    FROM ledger_entries l JOIN counterparties c ON c.counterparty_id = l.counterparty_id
+    WHERE l.direction = 'PAYMENT' GROUP BY c.industry ORDER BY SUM(l.amount_usd) DESC LIMIT 3
+
+- id: H12
+  level: hard
+  question: Which currencies have open exposure above the single-currency limit of USD 500,000, and what is the exposure of each?
+  gold_sql: |
+    SELECT currency_code, SUM(amount_usd) FROM recon_breaks WHERE is_open = 1
+    GROUP BY currency_code HAVING SUM(amount_usd) > 500000
